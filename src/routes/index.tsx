@@ -24,13 +24,8 @@ function Index() {
   const { data: stats } = useQuery({
     queryKey: ["stats"],
     queryFn: async () => {
-      const weekAgo = new Date(Date.now() - 30 * 864e5).toISOString();
-      const [a, b, c] = await Promise.all([
-        supabase.from("problems").select("*", { count: "exact", head: true }).eq("status", "hal_qilindi"),
-        supabase.from("profiles").select("*", { count: "exact", head: true }),
-        supabase.from("announcements").select("*", { count: "exact", head: true }).gte("created_at", weekAgo),
-      ]);
-      return { solved: a.count ?? 0, members: b.count ?? 0, ann: c.count ?? 0 };
+      const { data } = await supabase.rpc("public_stats");
+      return { solved: data?.solved ?? 0, members: data?.members ?? 0, ann: data?.new_ann ?? 0 };
     },
   });
 

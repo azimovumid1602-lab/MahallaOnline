@@ -205,7 +205,10 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          lat: number | null
+          lng: number | null
           photo_url: string | null
+          resolved_at: string | null
           status: Database["public"]["Enums"]["problem_status"]
           title: string
           updated_at: string
@@ -219,7 +222,10 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           photo_url?: string | null
+          resolved_at?: string | null
           status?: Database["public"]["Enums"]["problem_status"]
           title: string
           updated_at?: string
@@ -233,7 +239,10 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           photo_url?: string | null
+          resolved_at?: string | null
           status?: Database["public"]["Enums"]["problem_status"]
           title?: string
           updated_at?: string
@@ -289,6 +298,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      public_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          solved: number
+          total_problems: number
+          members: number
+          new_ann: number
+          avg_resolve_hours: number | null
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

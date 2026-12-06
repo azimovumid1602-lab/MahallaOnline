@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, LocateFixed } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PageTransition } from "@/components/motion";
+import { LocationPicker, type LatLng } from "@/components/LocationPicker";
 import { PROBLEM_CATEGORIES, type ProblemCategory } from "@/lib/constants";
 import { useAuth, displayName } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -32,6 +33,16 @@ function NewProblem() {
   const [form, setForm] = useState({ title: "", category: "yol" as ProblemCategory, description: "", address: "" });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loc, setLoc] = useState<LatLng | null>(null);
+
+  function locateMe() {
+    if (!navigator.geolocation) return void toast.error("Brauzer joylashuvni qo'llamaydi");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => toast.error("Joylashuvni aniqlab bo'lmadi. Xaritadan o'zingiz belgilang."),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
 
   if (!loading && !user) {
     return (
@@ -68,7 +79,7 @@ function NewProblem() {
     }
     const { data, error } = await supabase
       .from("problems")
-      .insert({ ...form, title: form.title.trim(), user_id: user.id, author_name: displayName(profile, user), photo_url })
+      .insert({ ...form, title: form.title.trim(), user_id: user.id, author_name: displayName(profile, user), photo_url, lat: loc?.lat ?? null, lng: loc?.lng ?? null })
       .select("id")
       .single();
     setBusy(false);
@@ -110,6 +121,16 @@ function NewProblem() {
         <div className="space-y-2">
           <Label className="text-base">Manzil / ko'cha</Label>
           <Input maxLength={200} className="h-12 bg-card text-base" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        </div>
+        <div className="space-y-2">
+          <Label className="text-base">Xaritada joyni belgilang (ixtiyoriy)</Label>
+          <Button type="button" variant="outline" onClick={locateMe} className="w-full sm:w-auto">
+            <LocateFixed /> Mening joylashuvim
+          </Button>
+          <LocationPicker value={loc} onChange={setLoc} />
+          <p className="text-sm text-muted-foreground">
+            {loc ? `Belgilandi: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}` : "Xaritaga bosing — muammo shu joyda ko'rinadi."}
+          </p>
         </div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed bg-card p-4">
           <Camera className="h-6 w-6 text-primary" />

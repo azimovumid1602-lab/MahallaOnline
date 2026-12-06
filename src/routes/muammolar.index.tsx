@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, Plus, ThumbsUp } from "lucide-react";
+import { List, Map as MapIcon, MapPin, Plus, ThumbsUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeUp, PageTransition } from "@/components/motion";
 import { EmptyState, StatusBadge } from "@/components/problem-ui";
+import { ProblemMap } from "@/components/ProblemMap";
 import { PROBLEM_CATEGORIES, STATUSES, STATUS_META, formatDate, type ProblemCategory, type Status } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ function Problems() {
   const [cat, setCat] = useState<ProblemCategory | "all">("all");
   const [status, setStatus] = useState<Status | "all">("all");
   const [q, setQ] = useState("");
+  const [view, setView] = useState<"list" | "map">("list");
   const { data, isLoading } = useQuery({
     queryKey: ["problems"],
     queryFn: async () => {
@@ -43,6 +45,10 @@ function Problems() {
       (status === "all" || p.status === status) &&
       (!q || (p.title + p.description + p.address).toLowerCase().includes(q.toLowerCase())),
   );
+
+  const mapPoints = list
+    .filter((p) => p.lat != null && p.lng != null)
+    .map((p) => ({ id: p.id, lat: p.lat as number, lng: p.lng as number, title: p.title, status: p.status }));
 
   const chip = (active: boolean) =>
     cn("h-11 shrink-0 rounded-full border-2 px-4 font-semibold", active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card");
@@ -75,7 +81,20 @@ function Problems() {
             </button>
           ))}
         </div>
-        <div className="mt-4 space-y-4">
+        <div className="mt-2 flex gap-2">
+          <button className={chip(view === "list")} onClick={() => setView("list")}><List className="mr-1 inline h-4 w-4" />Ro'yxat</button>
+          <button className={chip(view === "map")} onClick={() => setView("map")}><MapIcon className="mr-1 inline h-4 w-4" />Xarita ({mapPoints.length})</button>
+        </div>
+        {view === "map" && (
+          <div className="mt-4">
+            {mapPoints.length === 0 ? (
+              <EmptyState text="Xaritada ko'rsatish uchun joyi belgilangan muammo hali yo'q." />
+            ) : (
+              <ProblemMap problems={mapPoints} lang={lang} height="h-[28rem]" />
+            )}
+          </div>
+        )}
+        <div className={cn("mt-4 space-y-4", view === "map" && "hidden")}>
           {isLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
           {!isLoading && list.length === 0 && <EmptyState text="Bunday muammo topilmadi. Ajoyib — demak hammasi joyida!" />}
           {list.map((p, i) => (

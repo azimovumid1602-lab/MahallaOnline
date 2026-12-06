@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageTransition } from "@/components/motion";
+import { ProblemMap } from "@/components/ProblemMap";
 import { EmptyState, StatusBadge, StatusTimeline } from "@/components/problem-ui";
 import { PROBLEM_CATEGORIES, formatDate, type ProblemCategory } from "@/lib/constants";
 import { useAuth, displayName } from "@/lib/auth";
@@ -95,6 +96,19 @@ function ProblemDetail() {
           <p className="mt-4 text-lg">{p.description}</p>
           {p.address && (
             <p className="mt-3 inline-flex items-center gap-2 text-muted-foreground"><MapPin className="h-5 w-5" />{p.address}</p>
+          )}
+          {p.lat != null && p.lng != null && (
+            <div className="mt-4">
+              <ProblemMap lang={lang} height="h-60" problems={[{ id: p.id, lat: p.lat, lng: p.lng, title: p.title, status: p.status }]} />
+              <a
+                href={`https://www.google.com/maps?q=${p.lat},${p.lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-sm font-semibold text-primary underline"
+              >
+                Xaritada ochish
+              </a>
+            </div>
           )}
           <Button onClick={toggleVote} size="lg" variant={myVote ? "default" : "outline"} className={cn("mt-5 w-full sm:w-auto")}>
             <ThumbsUp /> {t("meToo")} · {p.upvotes}

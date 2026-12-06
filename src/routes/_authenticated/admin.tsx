@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PageTransition } from "@/components/motion";
+import { ProblemMap } from "@/components/ProblemMap";
 import { EmptyState, StatusBadge } from "@/components/problem-ui";
 import { ANN_CATEGORIES, STATUSES, STATUS_META, formatDate, type AnnCategory, type Status } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
@@ -37,6 +38,10 @@ function Admin() {
     queryFn: async () => (await supabase.from("problems").select("*").order("created_at", { ascending: false })).data ?? [],
   });
   const { data: anns } = useAnnouncements();
+  const { data: stats } = useQuery({
+    queryKey: ["stats", "admin"],
+    queryFn: async () => (await supabase.rpc("public_stats")).data,
+  });
 
   if (loading) return null;
   if (!isAdmin) return <div className="mx-auto max-w-xl px-4 py-12"><EmptyState text="Bu sahifa faqat mahalla raisi uchun." /></div>;
@@ -70,6 +75,33 @@ function Admin() {
             </div>
           ))}
         </div>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            { v: stats?.total_problems ?? 0, l: "Jami muammo" },
+            { v: stats?.total_problems ? `${Math.round(((stats.solved ?? 0) / stats.total_problems) * 100)}%` : "0%", l: "Hal qilingan ulushi" },
+            { v: stats?.avg_resolve_hours != null ? `${stats.avg_resolve_hours} soat` : "—", l: "O'rtacha hal qilish vaqti" },
+            { v: stats?.members ?? 0, l: "Ro'yxatdan o'tganlar" },
+          ].map((c) => (
+            <div key={c.l} className="rounded-2xl bg-secondary p-4">
+              <p className="font-display text-3xl font-extrabold text-primary">{c.v}</p>
+              <p className="mt-1 text-sm font-medium text-muted-foreground">{c.l}</p>
+            </div>
+          ))}
+        </div>
+
+        {(problems ?? []).some((p) => p.lat != null) && (
+          <section className="rounded-2xl bg-card p-5 shadow-soft">
+            <h2 className="mb-3 text-xl font-bold">Muammolar xaritasi</h2>
+            <ProblemMap
+              lang={lang}
+              height="h-96"
+              problems={(problems ?? [])
+                .filter((p) => p.lat != null && p.lng != null)
+                .map((p) => ({ id: p.id, lat: p.lat as number, lng: p.lng as number, title: p.title, status: p.status }))}
+            />
+          </section>
+        )}
 
         <section className="rounded-2xl bg-card p-5 shadow-soft">
           <h2 className="text-xl font-bold">Muammolar</h2>
